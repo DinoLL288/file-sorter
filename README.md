@@ -1,80 +1,60 @@
 # File Sorter
 
-Two small scripts that keep your macOS Desktop tidy by automatically filing screenshots and screen recordings into date-organized folders.
+One small script that keeps your macOS Desktop tidy by automatically filing screenshots and screen recordings into date-organized folders.
 
 ## What happens when you download it
 
-You get a folder (`file-sorter-vX.Y.Z`) containing three files:
+You get one file:
 
 | File | What it is |
 | ---- | ---------- |
-| `sort_screenshots_by_date.sh` | The script that sorts screenshots |
-| `sort_desktop_mp4s_by_date.sh` | The script that sorts screen recordings |
-| `README.md` | This file |
+| `sort_desktop_by_date.sh` | The script that sorts screenshots and screen recordings |
 
 It does **not** change anything by itself. Nothing is installed, nothing runs, and your Desktop is untouched until you follow the setup steps below.
 
 ## How to use it
 
-> **Fastest way (one command):** open Terminal and paste the line below. It downloads the release, unzips the two sort scripts **straight into `~/.local/bin/`**, makes them executable, and tidies up. Then skip to step 3.
+> **Fastest way (one command):** open Terminal and paste the line below. It downloads the script straight into `~/.local/bin/` and makes it executable. Then skip to step 2.
 >
 > ```sh
-> mkdir -p ~/.local/bin && curl -L -o /tmp/file-sorter.zip https://github.com/DinoLL288/file-sorter/releases/download/v1.0.2/file-sorter-v1.0.2.zip && unzip -jo /tmp/file-sorter.zip -d ~/.local/bin "*/sort_*.sh" && chmod +x ~/.local/bin/sort_*.sh && rm /tmp/file-sorter.zip
+> mkdir -p ~/.local/bin && curl -L -o ~/.local/bin/sort_desktop_by_date.sh https://raw.githubusercontent.com/DinoLL288/file-sorter/main/sort_desktop_by_date.sh && chmod +x ~/.local/bin/sort_desktop_by_date.sh
 > ```
 
-### 1. Download and unzip
+### 1. Download
 
 *(Skip this step if you used the one-command install above.)*
 
-1. On the **releases** page (https://github.com/DinoLL288/file-sorter/releases), click **file-sorter-vX.Y.Z.zip**.
-2. If asked, confirm the Download button that appears (for a private repo, you must be the only visitor anyway — there's no extra login).
-3. Double-click the downloaded `file-sorter-vX.Y.Z.zip` to unzip it.
-
-### 2. Put the scripts in place
-
-*(Skip this step if you used the one-command install above.)*
-
-The scripts have to live in your **home directory**, inside a hidden folder called `.local`, inside a folder called `bin`:
-
-```
-/Users/YOUR-USERNAME/.local/bin/
-```
-
-(`~/.local/bin/` is the same thing — the `~` means "your home folder". This is the standard place macOS looks for per-user command-line tools, so it's there ready for these scripts.)
-
-Open Terminal and run (it creates that folder for you if it doesn't exist yet):
+On the repo page, click `sort_desktop_by_date.sh`, then download the raw file. Move it into `~/.local/bin/`:
 
 ```sh
 mkdir -p ~/.local/bin
-mv ~/Downloads/file-sorter-vX.Y.Z/sort_screenshots_by_date.sh ~/.local/bin/
-mv ~/Downloads/file-sorter-vX.Y.Z/sort_desktop_mp4s_by_date.sh ~/.local/bin/
-chmod +x ~/.local/bin/sort_*.sh
+mv ~/Downloads/sort_desktop_by_date.sh ~/.local/bin/
+chmod +x ~/.local/bin/sort_desktop_by_date.sh
 ```
 
-(Use the actual version folder name, e.g. `file-sorter-v1.0.1`.)
+(`~/.local/bin/` is the standard place macOS looks for per-user command-line tools. It's a hidden folder — use Terminal (`ls ~/.local/bin/`) or press **Cmd + Shift + .** in your home folder to reveal hidden files.)
 
-To see them afterwards in Finder: it's a hidden folder, so use **Terminal** (`ls ~/.local/bin/`) or press **Cmd + Shift + .** inside your home folder to reveal hidden files.
+### 2. Create the LaunchAgent
 
-### 3. Create the two LaunchAgents
-
-These tell macOS to run the scripts every 10 seconds (or whenever something changes on your Desktop).
+This tells macOS to run the script every 10 seconds (or whenever something changes on your Desktop).
 
 ```sh
-cat > ~/Library/LaunchAgents/com.lukeligman.sort-screenshots-by-date.plist << 'EOF'
+cat > ~/Library/LaunchAgents/com.lukeligman.sort-desktop-by-date.plist << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.lukeligman.sort-screenshots-by-date</string>
+  <string>com.lukeligman.sort-desktop-by-date</string>
   <key>ProgramArguments</key>
   <array>
-    <string>PLACEHOLDER_HOME/.local/bin/sort_screenshots_by_date.sh</string>
+    <string>PLACEHOLDER_HOME/.local/bin/sort_desktop_by_date.sh</string>
   </array>
   <key>WatchPaths</key>
   <array>
     <string>PLACEHOLDER_HOME/Desktop</string>
     <string>PLACEHOLDER_HOME/Desktop/Screenshots</string>
+    <string>PLACEHOLDER_HOME/Desktop/MP4s</string>
   </array>
   <key>StartInterval</key>
   <integer>10</integer>
@@ -86,65 +66,48 @@ EOF
 Then replace `PLACEHOLDER_HOME` with your home folder:
 
 ```sh
-sed -i '' 's|PLACEHOLDER_HOME|'"$HOME"'|g' ~/Library/LaunchAgents/com.lukeligman.sort-screenshots-by-date.plist
+sed -i '' 's|PLACEHOLDER_HOME|'"$HOME"'|g' ~/Library/LaunchAgents/com.lukeligman.sort-desktop-by-date.plist
 ```
 
-Repeat the same for the MP4 sorter:
+### 3. Start it up
 
 ```sh
-cat > ~/Library/LaunchAgents/com.lukeligman.sort-desktop-mp4s-by-date.plist << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>com.lukeligman.sort-desktop-mp4s-by-date</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>PLACEHOLDER_HOME/.local/bin/sort_desktop_mp4s_by_date.sh</string>
-  </array>
-  <key>WatchPaths</key>
-  <array>
-    <string>PLACEHOLDER_HOME/Desktop</string>
-  </array>
-  <key>StartInterval</key>
-  <integer>10</integer>
-</dict>
-</plist>
-EOF
-sed -i '' 's|PLACEHOLDER_HOME|'"$HOME"'|g' ~/Library/LaunchAgents/com.lukeligman.sort-desktop-mp4s-by-date.plist
+launchctl load ~/Library/LaunchAgents/com.lukeligman.sort-desktop-by-date.plist
 ```
 
-### 4. Start it up
+To make it stop on reboot? No — this is a **LaunchAgent**, so macOS automatically starts it every time you log in. Logs are written to `~/Library/Logs/sort-desktop-by-date.log`.
 
-```sh
-launchctl load ~/Library/LaunchAgents/com.lukeligman.sort-screenshots-by-date.plist
-launchctl load ~/Library/LaunchAgents/com.lukeligman.sort-desktop-mp4s-by-date.plist
-```
-
-To make it stop on reboot? No — these are **LaunchAgents**, so macOS automatically starts them every time you log in. Logs are written to `~/Library/Logs/sort-*.log`.
-
-### 5. What it does from then on
+### 4. What it does from then on
 
 - Any file on your Desktop named `Screenshot ...` or `Screen Shot ...` (png, jpg, heic, tiff, gif, pdf, mov) gets moved into `~/Desktop/Screenshots/YYYY/YYYY-MM-DD/`.
 - Any `.mp4` / `.mov` on your Desktop gets moved into `~/Desktop/MP4s/YYYY/YYYY-MM-DD/`.
-- The date folder is based on when the file was taken (creation date), and name clashes get a suffix (`file 2.png`).
+- The date folder is based on when the file was taken (creation date), and name clashes get a suffix (`file 1.png`).
+
+## Upgrading from the two-script version
+
+This used to be two scripts (`sort_screenshots_by_date.sh` and `sort_desktop_mp4s_by_date.sh`); they are now merged into the one script above, so the old files and their LaunchAgents are no longer needed. If you already had them set up, remove them first, then follow the setup above:
+
+```sh
+launchctl unload ~/Library/LaunchAgents/com.lukeligman.sort-screenshots-by-date.plist
+launchctl unload ~/Library/LaunchAgents/com.lukeligman.sort-desktop-mp4s-by-date.plist
+rm ~/Library/LaunchAgents/com.lukeligman.sort-screenshots-by-date.plist ~/Library/LaunchAgents/com.lukeligman.sort-desktop-mp4s-by-date.plist
+rm ~/.local/bin/sort_screenshots_by_date.sh ~/.local/bin/sort_desktop_mp4s_by_date.sh
+```
 
 ## Reverting
 
 To uninstall:
 
 ```sh
-launchctl unload ~/Library/LaunchAgents/com.lukeligman.sort-screenshots-by-date.plist
-launchctl unload ~/Library/LaunchAgents/com.lukeligman.sort-desktop-mp4s-by-date.plist
-rm ~/Library/LaunchAgents/com.lukeligman.sort-*.plist
-rm ~/.local/bin/sort_*.sh
+launchctl unload ~/Library/LaunchAgents/com.lukeligman.sort-desktop-by-date.plist
+rm ~/Library/LaunchAgents/com.lukeligman.sort-desktop-by-date.plist
+rm ~/.local/bin/sort_desktop_by_date.sh
 ```
 
 Your files are never deleted — folders are created on your Desktop and your screenshots/recordings stay there, just organized.
 
-## For the curious: how the scripts work
+## For the curious: how the script works
 
-- `sort_screenshots_by_date.sh` — by default sorts files named `Screenshot *` / `Screen Shot *` into `~/Desktop/Screenshots/YYYY/YYYY-MM-DD/`.
-- `sort_desktop_mp4s_by_date.sh` — sorts `.mp4` / `.mov` files into `~/Desktop/MP4s/YYYY/YYYY-MM-DD/`.
-- Both use Spotlight creation-date metadata (`mdls`) and fall back to `stat`. Duplicate names get a numeric suffix.
+- One script, `sort_desktop_by_date.sh` (75 lines), sorts both screenshots and recordings. It shares one date lookup, one duplicate-name handler and one mover for both jobs.
+- It uses Spotlight creation-date metadata (`mdls`) and falls back to `stat`. Duplicate names get a numeric suffix.
+- Screenshots also get a tidy-up pass: a folder already named like a date (e.g. `2026-11-26`) inside Screenshots is merged into `Screenshots/YYYY/YYYY-MM-DD/`.
